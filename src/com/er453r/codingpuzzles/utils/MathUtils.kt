@@ -25,6 +25,7 @@ fun Long.lcm(b: Long): Long {
 }
 
 fun Iterable<Long>.product() = fold(1L) { a, b -> a * b }
+fun Iterable<Int>.product() = fold(1) { a, b -> a * b }
 
 fun Int.lcm(b: Int): Int {
     val larger = if (this > b) this else b

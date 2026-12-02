@@ -19,12 +19,10 @@ class Day02 : AoCTestBase<Int>(
         var position = 0
 
         instructions.forEach {
-            if (it == position)
-                steps += pattern.length
-            else if (it > position)
-                steps += it - position
+            steps += if (it > position)
+                it - position
             else
-                steps += it + pattern.length - position
+                it + pattern.length - position
 
             position = it
         }
@@ -39,22 +37,20 @@ class Day02 : AoCTestBase<Int>(
     }
 
     override fun part2(input: List<String>): Int {
-        val instructions = input.first().map { pattern.indexOf(it) }.toMutableList()
+        val temp = input.first().map { pattern.indexOf(it) }.toMutableList()
+        val instructionCount = temp.distinct().associateWith { instruction -> temp.count { it == instruction } }.toMutableMap()
 
         var position = 0
 
         val sorted = mutableListOf<Int>()
 
-        while(instructions.isNotEmpty()){
-            val desired = (0.. pattern.length).map { (position - it + pattern.length) % pattern.length }
+        while(instructionCount.isNotEmpty()){
+            val next = (0.. pattern.length).map { (position - it + pattern.length) % pattern.length }.first { it in instructionCount }
 
-            val next = desired.first { it in instructions }
-
-            sorted.add(next)
+            sorted.addAll(List(instructionCount[next]!!) { next } )
 
             position = next
-            val indexToRemove = instructions.indexOfFirst { it == next }
-            instructions.removeAt(indexToRemove)
+            instructionCount.remove(next)
         }
 
         return distance(sorted)

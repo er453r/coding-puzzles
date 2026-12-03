@@ -11,33 +11,41 @@ class Day03 : AoCTestBase<Int>(
     day = 3,
     testTarget1 = 5,
     puzzleTarget1 = 411,
-    testTarget2 = null,
-    puzzleTarget2 = null,
+    testTarget2 = 6,
+    puzzleTarget2 = 2730,
 ) {
+    fun findRectangles(vertices:Set<Vector2d>, condition:(Vector2d, Vector2d)-> Boolean):Int{
+        var possibleRectangles = vertices.map { listOf(it) }.toList()
+
+        // add a second vertex
+        possibleRectangles = possibleRectangles.flatMap { rectangle ->
+            vertices.filter { condition(rectangle[0], it) }.map { rectangle + it }
+        }
+
+        // check if other vertices exist
+        return possibleRectangles.map {
+            val dx = it[1].x - it[0].x
+            val dy = it[1].y - it[0].y
+
+            val vert3 = Vector2d(it[1].x - dy, it[1].y + dx)
+            val vert4 = Vector2d(it[0].x - dy, it[0].y + dx)
+
+            it + vert3 + vert4
+        }.filter { it[2] in vertices && it[3] in vertices }
+            .map { it.toSet() }.toSet().size
+    }
+
     override fun part1(input: List<String>): Int {
         val grid = Grid(input.map { it.toCharArray().toList() })
         val vertices = grid.data.flatten().filter { it.value == '#' }.map { it.position }.toSet()
 
-        var possibleRectangles = vertices.map { listOf(it) }.toList()
-
-        possibleRectangles = possibleRectangles.flatMap { rectangle ->
-            vertices.filter { it.x > rectangle[0].x && it.y == rectangle[0].y }.map { rectangle + it }
-        }.filter { it.size == 2 }
-
-        possibleRectangles = possibleRectangles.flatMap { rectangle ->
-            val width = rectangle[1].x - rectangle[0].x
-
-            vertices.filter { it.y == rectangle[0].y + width && it.x == rectangle[0].x }.map { rectangle + it }
-        }.filter { it.size == 3 }
-
-        possibleRectangles = possibleRectangles.flatMap { rectangle ->
-            vertices.filter { it.x == rectangle[1].x && it.y == rectangle[2].y }.map { rectangle + it }
-        }.filter { it.size == 4 }
-
-        return possibleRectangles.size
+        return findRectangles(vertices, {i, j -> i.y == j.y && j.x > i.x})
     }
 
     override fun part2(input: List<String>): Int {
-        return 0
+        val grid = Grid(input.map { it.toCharArray().toList() })
+        val vertices = grid.data.flatten().filter { it.value == '#' }.map { it.position }.toSet()
+
+        return findRectangles(vertices, {i, j -> i != j})
     }
 }

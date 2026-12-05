@@ -7,13 +7,43 @@ import org.junit.jupiter.api.DisplayName
 class Day04 : AoCTestBase<Int>(
     year = 2026,
     day = 4,
-    testTarget1 = null,
-    puzzleTarget1 = null,
+    testTarget1 = 16,
+    puzzleTarget1 = 8005,
     testTarget2 = null,
     puzzleTarget2 = null,
 ) {
+    fun decode(code:String): Int{
+        val knownWithIndex = code.mapIndexed { index, ch -> index to ch }.filter { it.second != '?' }
+
+        if(code.replace("?", "").isEmpty() || code.replace("?", "").toCharArray().distinct().size == 1)
+            return 1
+
+        for(offset in 2..<code.length){
+            val conflict = knownWithIndex.any {
+                val (index, ch) = it
+
+                for(testIndex in index + offset ..< code.length step offset)
+                    if(code[testIndex] != '?' && code[testIndex] != ch)
+                        return@any true
+
+                for(testIndex in index - offset downTo 0 step offset)
+                    if(code[testIndex] != '?' && code[testIndex] != ch)
+                        return@any true
+
+                return@any false
+            }
+
+            if(conflict)
+                continue
+
+            return offset
+        }
+
+        return code.length
+    }
+
     override fun part1(input: List<String>): Int {
-        return 0
+        return input.sumOf { decode(it) }
     }
 
     override fun part2(input: List<String>): Int {

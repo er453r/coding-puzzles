@@ -11,12 +11,13 @@ class Day05 : AoCTestBase<Int>(
     testTarget1 = 4268,
     puzzleTarget1 = 27797,
     testTarget2 = 35332647,
-    puzzleTarget2 = null,
+    puzzleTarget2 = 37974037,
 ) {
-    fun clicks(sequence: List<String>): Int {
-        var value = 0
+    fun clicks(sequence: List<String>, startingValue: Int = 0): Int {
+        var value = startingValue
 
         for (button in sequence) {
+            @Suppress("ControlFlowWithEmptyBody")
             if (button[1] == '*') {
                 val digit = button[2].digitToInt()
 
@@ -37,16 +38,16 @@ class Day05 : AoCTestBase<Int>(
                 value = value.toString(8).toInt()
             }
             else if (button == "[bksp]") {
-                if(value.toString().length == 1)
-                    value = 0
+                value = if(value.toString().length == 1)
+                    0
                 else
-                    value = value.toString().dropLast(1).toInt()
+                    value.toString().dropLast(1).toInt()
             }
             else if(button[1].isDigit()){
-                if (value == 0)
-                    value = button[1].digitToInt()
+                value = if (value == 0)
+                    button[1].digitToInt()
                 else
-                    value = value * 10 + button[1].digitToInt()
+                    value * 10 + button[1].digitToInt()
             }
             else if(button == "NOOP")
                 // noop
@@ -79,6 +80,25 @@ class Day05 : AoCTestBase<Int>(
     }
 
     override fun part2(input: List<String>): Int {
-        return 0
+        val buttons = input.first().split(" ") + "NOOP"
+
+        val queue = mutableListOf(0)
+
+        val numbers = mutableSetOf<Int>()
+
+        while(queue.isNotEmpty()) {
+            val number = queue.removeLast()
+
+            buttons.forEach { button ->
+                val value = clicks(listOf(button), number)
+
+                if(value !in numbers && value < 10000){
+                    numbers.add(value)
+                    queue.add(value)
+                }
+            }
+        }
+
+        return numbers.sum()
     }
 }

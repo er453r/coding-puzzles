@@ -7,10 +7,10 @@ import org.junit.jupiter.api.DisplayName
 class Day04 : AoCTestBase<Int>(
     year = 2026,
     day = 4,
-    testTarget1 = 16,
+    testTarget1 = 31,
     puzzleTarget1 = 8005,
-    testTarget2 = null,
-    puzzleTarget2 = null,
+    testTarget2 = 16,
+    puzzleTarget2 = 1965,
 ) {
     fun decode(code:String): Int{
         val knownWithIndex = code.mapIndexed { index, ch -> index to ch }.filter { it.second != '?' }
@@ -47,6 +47,6 @@ class Day04 : AoCTestBase<Int>(
     }
 
     override fun part2(input: List<String>): Int {
-        return 0
+        return decode(input.joinToString(""))
     }
 }

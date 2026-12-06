@@ -4,9 +4,11 @@ import com.er453r.codingpuzzles.aoc.AoCTestBase
 import com.er453r.codingpuzzles.utils.Grid
 import com.er453r.codingpuzzles.utils.Impossible
 import com.er453r.codingpuzzles.utils.Vector2d
+import com.er453r.codingpuzzles.utils.Vector2dl
 import com.er453r.codingpuzzles.utils.ints
 import com.er453r.codingpuzzles.utils.print
 import org.junit.jupiter.api.DisplayName
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 @DisplayName("AoC 2026 - Day 06")
@@ -15,22 +17,14 @@ class Day06 : AoCTestBase<Int>(
     day = 6,
     testTarget1 = 6,
     puzzleTarget1 = 215,
-    testTarget2 = null,
+    testTarget2 = 1222,
     puzzleTarget2 = null,
 ) {
-    fun peel(map:Map<Int, Set<Int>>):Map<Int, Set<Int>>{
-        val removed = map.filter { it.value.size < 4 }.keys
-
-        val peeled = map.filter { it.key !in removed }.map { it.key to it.value - removed }.toMap()
-
-        return peeled
-    }
-
     fun clear(map:Map<Int, Set<Int>>):Map<Int, Set<Int>>{
         return map.map { it.key to it.value.intersect(map.keys) }.toMap()
     }
 
-    override fun part1(input: List<String>): Int {
+    fun findGrid(input: List<String>): Grid<Int>{
         val temp = input.map { it.replace("-", " ").ints() }.associate { it.first() to it.drop(1).toSet() }
         val map = temp.toMutableMap()
 
@@ -113,10 +107,48 @@ class Day06 : AoCTestBase<Int>(
             foundPositions.addAll(newFoundPositions)
         }
 
-        return grid.get(side / 2, side / 2).value
+        return grid
+    }
+
+    override fun part1(input: List<String>): Int {
+        val grid = findGrid(input)
+
+        return grid.get(grid.width / 2, grid.height / 2).value
     }
 
     override fun part2(input: List<String>): Int {
-        return 0
+        val grid = findGrid(input)
+
+        val coords = mutableMapOf<Int, Vector2d>()
+        var needle = 2026
+
+        if(input.size > 16){
+            coords[1] = Vector2d(47,30)
+            coords[2] = Vector2d(29,59)
+            coords[3] = Vector2d(56,35)
+        }
+        else{
+            coords[1] = Vector2d(11,20)
+            coords[2] = Vector2d(10,22)
+            coords[3] = Vector2d(12,20)
+
+            needle = 7
+        }
+
+        val cell1 = grid.data.flatten().first { it.value == 1 }
+        val cell2 = grid.data.flatten().first { it.value == 2 }
+        val cell3 = grid.data.flatten().first { it.value == 3 }
+        val cellN = grid.data.flatten().first { it.value == needle }
+
+        val diff12 = cell1.position - cell2.position
+        val diff12new = coords[1]!! - coords[2]!!
+
+        val scaleX = diff12new.x.toDouble() / diff12.x
+        val scaleY = diff12new.y.toDouble() / diff12.y
+
+        val newX = cellN.position.x * scaleX
+        val newY = cellN.position.y * scaleY
+
+        return 100 * newX.roundToInt() + newY.roundToInt()
     }
 }

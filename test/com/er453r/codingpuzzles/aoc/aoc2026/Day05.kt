@@ -81,9 +81,7 @@ class Day05 : AoCTestBase<Int>(
 
     override fun part2(input: List<String>): Int {
         val buttons = input.first().split(" ") + "NOOP"
-
         val queue = mutableListOf(0)
-
         val numbers = mutableSetOf<Int>()
 
         while(queue.isNotEmpty()) {

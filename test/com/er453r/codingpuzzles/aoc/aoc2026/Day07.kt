@@ -1,6 +1,7 @@
 package com.er453r.codingpuzzles.aoc.aoc2026
 
 import com.er453r.codingpuzzles.aoc.AoCTestBase
+import com.er453r.codingpuzzles.utils.EquationSolver
 import com.er453r.codingpuzzles.utils.Impossible
 import com.er453r.codingpuzzles.utils.Vector2d
 import com.er453r.codingpuzzles.utils.ints
@@ -13,7 +14,7 @@ class Day07 : AoCTestBase<Vector2d>(
     testTarget1 = Vector2d(10185,13797),
     puzzleTarget1 = Vector2d(x=17123, y=16607),
     testTarget2 = Vector2d(10185,13797),
-    puzzleTarget2 = null,
+    puzzleTarget2 = Vector2d(x=15118, y=10591),
 ) {
     fun find(node:String, instructions:Map<String,String>):Vector2d {
         val instruction = instructions[node]!!
@@ -38,15 +39,6 @@ class Day07 : AoCTestBase<Vector2d>(
 
             return Vector2d(middle.x / 2,middle.y / 2)
         }
-        else if(instruction.contains("jump")){
-            val parts = instruction.split(" ")
-            val a = find(parts[2], instructions - node)
-            val b = find(parts[3], instructions - node)
-
-            val jump = b -a
-
-            return a + jump + jump
-        }
         else
             throw Impossible()
     }
@@ -58,102 +50,32 @@ class Day07 : AoCTestBase<Vector2d>(
     }
 
     override fun part2(input: List<String>): Vector2d {
-        val newInstructions = mutableListOf<String>()
-
-        input.forEach { instruction ->
-            if(instruction.contains("from")){
-                val (x, y) = instruction.ints()
-                val parts = instruction.split(" ")
-                val node = parts[0]
-                val from = parts.last()
-
-                newInstructions.add("$from is ${-x},${-y} from $node")
-            }
-
-            if(instruction.contains("between")){
-                val parts = instruction.split(" ")
-                val node = parts[0]
-                val a = parts[3]
-                val b = parts[5]
-
-                newInstructions.add("$a is jump $b $node")
-                newInstructions.add("$b is jump $a $node")
-            }
-        }
-
-        val instructions = (input + newInstructions).toMutableList()
-
         val needle = if (input.size > 16) "X" else "SHOVEL"
 
-        val found = mutableMapOf<String, Vector2d>()
+        val solver = EquationSolver()
 
-        while(instructions.isNotEmpty()){
-            val temp = instructions.toMutableList()
+        input.forEach { instruction ->
+            val parts = instruction.split(" ")
 
-            println("Instructions left ${temp.size}")
+            if(instruction.contains("is at")){
+                val (x, y) = instruction.ints()
 
-            temp.forEach { instruction ->
-                val parts = instruction.split(" ")
-
-                if(parts[0] in found){
-                    instructions.remove(instruction)
-                }
-                else if(instruction.contains("is at")){
-                    val (x, y) = instruction.ints()
-
-                    found[parts[0]] = Vector2d(x,y)
-
-                    instructions.remove(instruction)
-                }
-                else if(instruction.contains("from")){
-                    val (x, y) = instruction.ints()
-                    val from = parts.last()
-
-                    if(from in found){
-                        found[parts[0]] = found[from]!! + Vector2d(x,y)
-
-                        instructions.remove(instruction)
-                    }
-                }
-                else if(instruction.contains("between")){
-                    val a = parts[3]
-                    val c = parts[5]
-
-                    if(a in found && c in found){
-                        val b = parts[0]
-                        val apos = found[a]!!
-                        val cpos = found[c]!!
-                        val middle = (apos + cpos)
-                        found[b] = Vector2d(middle.x / 2,middle.y / 2)
-
-                        instructions.remove(instruction)
-                    }
-                }
-                else if(instruction.contains("jump")){
-                    val b = parts[3]
-                    val c = parts[4]
-
-                    if(b in found && c in found){
-                        val a = parts[0]
-                        val bpos = found[b]!!
-                        val cpos = found[c]!!
-                        val jump = cpos - bpos
-
-                        found[a] = bpos + jump + jump
-
-                        instructions.remove(instruction)
-                    }
-                }
-                else
-                    throw Impossible()
+                solver.addEquation("${parts.first()} = ($x, $y)")
             }
+            else if(instruction.contains("from")){
+                val (x, y) = instruction.ints()
 
-            if(needle in found)
-                return found[needle]!!
-
-            Thread.sleep(1000)
+                solver.addEquation("${parts.first()} = ${parts.last()} + ($x, $y)")
+            }
+            else if(instruction.contains("between")){
+                solver.addEquation("${parts.first()} = (${parts[3]} + ${parts[5]})/2")
+            }
+            else
+                throw Impossible()
         }
 
-        return Vector2d(0,0)
+        val result = solver.solveForVector(needle)
+
+        return Vector2d(result!!.x!!.toInt(), result.y!!.toInt())
     }
 }

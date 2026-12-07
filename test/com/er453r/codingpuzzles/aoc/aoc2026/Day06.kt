@@ -1,14 +1,8 @@
 package com.er453r.codingpuzzles.aoc.aoc2026
 
 import com.er453r.codingpuzzles.aoc.AoCTestBase
-import com.er453r.codingpuzzles.utils.Grid
-import com.er453r.codingpuzzles.utils.Impossible
-import com.er453r.codingpuzzles.utils.Vector2d
-import com.er453r.codingpuzzles.utils.Vector2dl
-import com.er453r.codingpuzzles.utils.ints
-import com.er453r.codingpuzzles.utils.print
+import com.er453r.codingpuzzles.utils.*
 import org.junit.jupiter.api.DisplayName
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 @DisplayName("AoC 2026 - Day 06")
@@ -18,13 +12,13 @@ class Day06 : AoCTestBase<Int>(
     testTarget1 = 6,
     puzzleTarget1 = 215,
     testTarget2 = 1222,
-    puzzleTarget2 = null,
+    puzzleTarget2 = 3752,
 ) {
-    fun clear(map:Map<Int, Set<Int>>):Map<Int, Set<Int>>{
+    fun clear(map: Map<Int, Set<Int>>): Map<Int, Set<Int>> {
         return map.map { it.key to it.value.intersect(map.keys) }.toMap()
     }
 
-    fun findGrid(input: List<String>): Grid<Int>{
+    fun findGrid(input: List<String>): Grid<Int> {
         val temp = input.map { it.replace("-", " ").ints() }.associate { it.first() to it.drop(1).toSet() }
         val map = temp.toMutableMap()
 
@@ -57,19 +51,19 @@ class Day06 : AoCTestBase<Int>(
 
         val borderPositions = grid.data.flatten()
             .filter { it.position.x == 0 || it.position.y == 0 || it.position.x == side - 1 || it.position.y == side - 1 }
-            .map{ it.position }.toMutableSet()
+            .map { it.position }.toMutableSet()
 
-        val borderMap = clear(map.filter { it.value.size < 4 } )
+        val borderMap = clear(map.filter { it.value.size < 4 })
 
         var cell = grid.get(1, 0)
 
-        while(true){
+        while (true) {
             val cellBorderNeighbours = cell.neighbours().map { it.position }.toSet().intersect(borderPositions)
             val notFoundCellNeighbours = cellBorderNeighbours - foundPositions
 
-            if(notFoundCellNeighbours.isEmpty())
+            if (notFoundCellNeighbours.isEmpty())
                 break
-            else if(notFoundCellNeighbours.size == 1){
+            else if (notFoundCellNeighbours.size == 1) {
                 val value = (borderMap[cell.value]!! - foundValues).first()
 
                 cell = grid[notFoundCellNeighbours.first()]
@@ -77,12 +71,11 @@ class Day06 : AoCTestBase<Int>(
 
                 foundPositions.add(cell.position)
                 foundValues.add(value)
-            }
-            else
+            } else
                 throw Impossible()
         }
 
-        while(foundValues.size != map.size){
+        while (foundValues.size != map.size) {
             val newFoundPositions = mutableSetOf<Vector2d>()
 
             foundPositions.forEach {
@@ -91,8 +84,8 @@ class Day06 : AoCTestBase<Int>(
                 val edges = map[cell.value]!!
                 val unfoundEdges = edges - foundValues
 
-                if(unfoundEdges.size == 1){
-                    val neighbours = cell.neighbours().map { it.position }.toSet()
+                if (unfoundEdges.size == 1) {
+                    val neighbours = cell.neighbours().map { n -> n.position }.toSet()
                     val unfoundNeighbours = neighbours - foundPositions
                     val value = unfoundEdges.first()
 
@@ -122,15 +115,14 @@ class Day06 : AoCTestBase<Int>(
         val coords = mutableMapOf<Int, Vector2d>()
         var needle = 2026
 
-        if(input.size > 16){
-            coords[1] = Vector2d(47,30)
-            coords[2] = Vector2d(29,59)
-            coords[3] = Vector2d(56,35)
-        }
-        else{
-            coords[1] = Vector2d(11,20)
-            coords[2] = Vector2d(10,22)
-            coords[3] = Vector2d(12,20)
+        if (input.size > 16) {
+            coords[1] = Vector2d(47, 30)
+            coords[2] = Vector2d(29, 59)
+            coords[3] = Vector2d(56, 35)
+        } else {
+            coords[1] = Vector2d(11, 20)
+            coords[2] = Vector2d(10, 22)
+            coords[3] = Vector2d(12, 20)
 
             needle = 7
         }
@@ -140,15 +132,17 @@ class Day06 : AoCTestBase<Int>(
         val cell3 = grid.data.flatten().first { it.value == 3 }
         val cellN = grid.data.flatten().first { it.value == needle }
 
-        val diff12 = cell1.position - cell2.position
-        val diff12new = coords[1]!! - coords[2]!!
+        val transform2D = Transform2D(
+            Vec2(cell1.position.x.toDouble(), cell1.position.y.toDouble()),
+            Vec2(cell2.position.x.toDouble(), cell2.position.y.toDouble()),
+            Vec2(cell3.position.x.toDouble(), cell3.position.y.toDouble()),
+            Vec2(coords[1]!!.x.toDouble(), coords[1]!!.y.toDouble()),
+            Vec2(coords[2]!!.x.toDouble(), coords[2]!!.y.toDouble()),
+            Vec2(coords[3]!!.x.toDouble(), coords[3]!!.y.toDouble()),
+        )
 
-        val scaleX = diff12new.x.toDouble() / diff12.x
-        val scaleY = diff12new.y.toDouble() / diff12.y
+        val transformed = transform2D.toB(Vec2(cellN.position.x.toDouble(), cellN.position.y.toDouble()))
 
-        val newX = cellN.position.x * scaleX
-        val newY = cellN.position.y * scaleY
-
-        return 100 * newX.roundToInt() + newY.roundToInt()
+        return 100 * transformed.x.toInt() + transformed.y.toInt()
     }
 }

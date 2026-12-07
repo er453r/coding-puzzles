@@ -15,8 +15,50 @@ class Day07 : AoCTestBase<Vector2d>(
     testTarget2 = Vector2d(10185,13797),
     puzzleTarget2 = null,
 ) {
-    fun find(node:String, instructions:Map<String,String>):Vector2d {
-        println(node)
+    fun fixFor(fixNode:String, instructions:Map<String,String>):Map<String,String> {
+        val newInstructions = mutableMapOf<String,String>()
+        val instructionsToRemove = mutableSetOf<String>()
+
+        println("Fixing $fixNode")
+
+        val instructionsToFix = instructions.filter { it.value.split(" ").contains(fixNode) }
+
+        println("Found ${instructionsToFix.size} instructions to fix")
+
+        println(instructions["KRHNWN"])
+
+        instructionsToFix.forEach { (node, instruction) ->
+            println("Found in $node $instruction")
+
+            if(instruction.contains("from")){
+                val (x, y) = instruction.ints()
+                val from = instruction.split(" ").last()
+
+                if(from !in instructions) {
+                    newInstructions[from] = "is ${-x},${-y} from $node"
+                    instructionsToRemove.add(node)
+                }
+            }
+            else if(instruction.contains("between $fixNode")){
+                val parts = instruction.split(" ")
+
+                newInstructions[fixNode] = "is jump ${parts[4]} $node"
+                instructionsToRemove.add(node)
+            }
+            else
+                println("Do not know how to fix :/")
+        }
+
+        return instructions + newInstructions - instructionsToRemove
+    }
+
+    fun find(node:String, originalInstructions:Map<String,String>):Vector2d {
+        println("Finding $node")
+
+        var instructions = originalInstructions
+
+        if(node !in instructions)
+            instructions = fixFor(node, instructions)
 
         val instruction = instructions[node]!!
 
@@ -29,16 +71,25 @@ class Day07 : AoCTestBase<Vector2d>(
             val (x, y) = instruction.ints()
             val from = instruction.split(" ").last()
 
-            return find(from, instructions) + Vector2d(x,y)
+            return find(from, instructions - node) + Vector2d(x,y)
         }
         else if(instruction.contains("between")){
             val parts = instruction.split(" ")
-            val a = find(parts[2], instructions)
-            val b = find(parts[4], instructions)
+            val a = find(parts[2], instructions - node)
+            val b = find(parts[4], instructions - node)
 
             val middle = (a + b)
 
             return Vector2d(middle.x / 2,middle.y / 2)
+        }
+        else if(instruction.contains("jump")){
+            val parts = instruction.split(" ")
+            val a = find(parts[2], instructions - node)
+            val b = find(parts[3], instructions - node)
+
+            val jump = b -a
+
+            return a + jump + jump
         }
         else
             throw Impossible()
@@ -52,22 +103,9 @@ class Day07 : AoCTestBase<Vector2d>(
 
     override fun part2(input: List<String>): Vector2d {
         val instructions = input.map { it.split(" ") }.associate { it[0] to it.drop(1).joinToString(" ") }
-        val newInstructions = mutableMapOf<String, String>()
-
-        instructions.forEach { (node, instruction) ->
-            if(instruction.contains("from")){
-                val (x, y) = instruction.ints()
-                val from = instruction.split(" ").last()
-
-                if(from !in instructions)
-                    newInstructions[from] = "is ${-x},${-y} from $node"
-            }
-        }
-
-        val fullInstructions = instructions + newInstructions
 
         val needle = if (input.size > 16) "X" else "SHOVEL"
 
-        return find(needle, fullInstructions)
+        return find(needle, instructions)
     }
 }

@@ -9,8 +9,8 @@ class Day08 : AoCTestBase<String>(
     year = 2026,
     day = 8,
     testTarget1 = "dceacbed",
-    puzzleTarget1 = null,
-    testTarget2 = null,
+    puzzleTarget1 = "sjgdckfjgdpsdcsj",
+    testTarget2 = "edebcaac",
     puzzleTarget2 = null,
 ) {
     override fun part1(input: List<String>): String {
@@ -24,8 +24,6 @@ class Day08 : AoCTestBase<String>(
             val part = seed.substring(step - 1, step - 1 + step)
             seed += part.reversed()
 
-            println(seed)
-
             if(seed.length > position + length)
                 return seed.substring(position - 1, position - 1 + length)
 
@@ -34,6 +32,8 @@ class Day08 : AoCTestBase<String>(
     }
 
     override fun part2(input: List<String>): String {
+        val increment = 100000000000000
+
         return ""
     }
 }

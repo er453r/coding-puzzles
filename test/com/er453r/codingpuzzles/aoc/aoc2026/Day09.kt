@@ -6,6 +6,7 @@ import com.er453r.codingpuzzles.utils.Vector2d
 import com.er453r.codingpuzzles.utils.print
 import com.er453r.codingpuzzles.utils.toString
 import org.junit.jupiter.api.DisplayName
+import java.lang.invoke.MethodHandles.loop
 import kotlin.collections.forEach
 
 @DisplayName("AoC 2026 - Day 09")
@@ -131,14 +132,33 @@ class Day09 : AoCTestBase<Long>(
                 break
         }
 
-        fun loop(position: Vector2d, cameFrom: Vector2d, end: Vector2d, state:String, start: Boolean = false): String? {
-            if(position == end && !start)
-                return state
+        data class QueueItem(val position: Vector2d, val cameFrom: Vector2d, val state: String, val start: Boolean = false)
 
-            val temp = Grid(state.lines().map { it.toCharArray().toList() })
+        val start = grid.data.flatten().first { it.value !in setOf('.', '#') }
 
-            var cell = temp[position]
-            var cameFrom_ = cameFrom
+        val queue = mutableListOf(QueueItem(
+            start.position,
+            map[start.value]!!.connectors.first(),
+            grid.toString { grid[it].value },
+            true
+        ))
+
+        var result:String = ""
+
+        while(queue.isNotEmpty()){
+            println("queue size: ${queue.size}")
+
+            val item = queue.removeFirst()
+
+            if(item.position == start.position && !item.start){
+                result = item.state
+                break
+            }
+
+            val temp = Grid(item.state.lines().map { it.toCharArray().toList() })
+
+            var cell = temp[item.position]
+            var cameFrom_ = item.cameFrom
 
             while(cell.value !in setOf('.', '#') ){
                 val next = map[cell.value]!!.connectors - cameFrom_
@@ -147,7 +167,7 @@ class Day09 : AoCTestBase<Long>(
                 cameFrom_ = next.first().negative()
             }
 
-            return cell.neighbours().filter { it.position != cell.position + cameFrom_ }.firstNotNullOfOrNull {
+            cell.neighbours().filter { it.position != cell.position + cameFrom_ }.forEach {
                 val connectorToNeighbour = it.position - cell.position
                 val neighbourConnector = cell.position - it.position
 
@@ -156,24 +176,16 @@ class Day09 : AoCTestBase<Long>(
                     val next = cell.position + connectorToNeighbour
                     cell.value = type.char
 
-                    loop(next, neighbourConnector, end, temp.toString { grid[it].value },)
+                    queue.add(QueueItem(
+                        next,
+                        neighbourConnector,
+                        temp.toString { temp[it].value },
+                    ))
                 }
-                else
-                    null
             }
         }
 
-        val start = grid.data.flatten().first { it.value !in setOf('.', '#') }
-
-        val result = loop(
-            start.position,
-            map[start.value]!!.connectors.first(),
-            start.position,
-            grid.toString { grid[it].value },
-            true,
-        )
-
-        val finalGrid = Grid(result!!.lines().map { it.toCharArray().toList() })
+        val finalGrid = Grid(result.lines().map { it.toCharArray().toList() })
 
         return finalGrid.data.flatten().filter { it.value !in setOf('.', '#') }.sumOf {
             val factor  = 1L + it.position.y + 1000L * it.position.x

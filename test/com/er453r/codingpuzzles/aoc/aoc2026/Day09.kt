@@ -72,11 +72,11 @@ class Day09 : AoCTestBase<Long>(
         }
     }
 
-    data class QueueItem(
+    data class Node(
         val position: Vector2d,
-        val cameFrom: Vector2d,
-        val state: String,
-        val start: Boolean = false
+        val parent: Node? = null,
+        val originalValue: Char,
+        var paths: MutableList<Vector2d>? = null,
     )
 
     fun time(grid:Grid<Char>): Long{
@@ -100,56 +100,57 @@ class Day09 : AoCTestBase<Long>(
 
         fillUnknown(grid)
 
-        val start = grid.data.flatten().first { it.value !in setOf('.', '#') }
+        val root = grid.data.flatten().first { it.value !in setOf('.', '#') }
+        val start = root.position + map[root.value]!!.connectors.first()
+        val end = root.position + map[root.value]!!.connectors.last()
 
-        val queue = mutableListOf(
-            QueueItem(
-                start.position,
-                map[start.value]!!.connectors.first(),
-                grid.toString { grid[it].value },
-                true
-            )
-        )
+        var node = Node(start, Node(root.position, null, root.value), grid[start].value)
 
-        var result = ""
+        while (true) {
+            if(node.position == end && grid.data.flatten().none { it.value == '.' })
+                break
+//
+//            println()
+//            println(node.position)
+//            grid.print { grid[it].value }
 
-        main@ while (queue.isNotEmpty()) {
-            val item = queue.removeFirst()
-            val temp = Grid(item.state.lines().map { it.toCharArray().toList() })
-            var cell = temp[item.position]
-            var cameFrom = item.cameFrom
+            if(node.paths == null){
+                // get cell at position
+                val cell = grid[node.position]
+                val cameFrom = node.parent!!.position - node.position
 
-            while (cell.value != '.') {
-                if (cell.position == start.position && !item.start)
-                    if (temp.data.flatten().count { it.value == '.' } == 0) {
-                        result = item.state
-                        break@main
-                    } else // this means we found a loop
-                        continue@main
+                if(cell.value != '.'){
+                    val nextConnector = (map[cell.value]!!.connectors - cameFrom).first()
 
-                val next = map[cell.value]!!.connectors - cameFrom
-
-                cell = temp[cell.position + next.first()]
-                cameFrom = next.first().negative()
+                    node.paths = mutableListOf(cell.position + nextConnector)
+                }
+                else{
+                    // possible paths from here
+                    node.paths = possibleShapes(cell).map { shape ->
+                        val nextConnector = (shape.connectors - cameFrom).first()
+                        cell.position + nextConnector
+                    }.toMutableList()
+                }
             }
 
-            // now we are on an empty space
-            possibleShapes(cell).forEach { shape ->
-                cell.value = shape.char
-                val nextConnector = (map[cell.value]!!.connectors - cameFrom).first()
+            if(node.position == end || node.paths!!.isEmpty()) { // we reached a dead end, backtrack!
+                grid[node.position].value = node.originalValue
+                node = node.parent!!
+            }
+            else{
+                val nextPosition = node.paths!!.removeFirst()
 
-                queue.add(
-                    QueueItem(
-                        cell.position + nextConnector,
-                        nextConnector.negative(),
-                        temp.toString { temp[it].value },
-                    )
-                )
+                val cameFrom = node.parent!!.position - node.position
+                val goingTo = nextPosition - node.position
+
+                val shape = map.values.first { it.connectors == setOf(cameFrom, goingTo) }
+
+                grid[node.position].value = shape.char
+
+                node = Node(nextPosition,node, grid[nextPosition].value)
             }
         }
 
-        val finalGrid = Grid(result.lines().map { it.toCharArray().toList() })
-
-        return time(finalGrid)
+        return time(grid)
     }
 }

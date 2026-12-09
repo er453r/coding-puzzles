@@ -59,6 +59,10 @@ fun <T> Grid<T>.print(convert:(Vector2d)->Char) {
     println()
 }
 
+fun <T> Grid<T>.toString(convert:(Vector2d)->Char) = this.data.map { row ->
+        row.joinToString("") { convert(it.position).toString() }
+    }.joinToString("\n")
+
 data class Vector2dl(var x: Long = 0, var y: Long = 0) {
     companion object {
         val UP = Vector2dl(0, -1)

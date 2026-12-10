@@ -9,10 +9,12 @@ fun <Node> aStar(
     heuristic: (Node) -> Int = { 0 },
     neighbours: (Node) -> Iterable<Node>,
 ): Pair<List<Node>, Int> {
+    class Entry(val f: Int, val g: Int, val node: Node)
+
     val gScores = mutableMapOf(start to 0)
-    val fScores = mutableMapOf(start to heuristic(start))
     val cameFrom = mutableMapOf<Node, Node>()
-    val openSet = PriorityQueue<Node> { a, b -> fScores[a]!! - fScores[b]!! }.also { it.add(start) }
+    val openSet = PriorityQueue<Entry>(compareBy<Entry> { it.f }.thenByDescending { it.g })
+        .also { it.add(Entry(heuristic(start), 0, start)) }
 
     fun reconstructPath(cameFrom: Map<Node, Node>, end: Node): List<Node> {
         val path = mutableListOf(end)
@@ -27,21 +29,23 @@ fun <Node> aStar(
     }
 
     while (openSet.isNotEmpty()) {
-        val current = openSet.poll()
+        val entry = openSet.poll()
+        val current = entry.node
+
+        // stale entry - a better path to this node was found after it was queued
+        if (entry.g > gScores[current]!!)
+            continue
 
         if (isEndNode(current))
-            return Pair(reconstructPath(cameFrom, current), gScores[current]!!)
+            return Pair(reconstructPath(cameFrom, current), entry.g)
 
         for (neighbour in neighbours(current)) {
-            val neighbourScore = gScores[current]!! + moveCost(current, neighbour)
+            val neighbourScore = entry.g + moveCost(current, neighbour)
 
-            if (neighbourScore < gScores.getOrDefault(neighbour, 999999)) {
+            if (neighbourScore < (gScores[neighbour] ?: Int.MAX_VALUE)) {
                 cameFrom[neighbour] = current
                 gScores[neighbour] = neighbourScore
-                fScores[neighbour] = neighbourScore + heuristic(neighbour)
-
-                if (neighbour !in openSet)
-                    openSet += neighbour
+                openSet += Entry(neighbourScore + heuristic(neighbour), neighbourScore, neighbour)
             }
         }
     }

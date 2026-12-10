@@ -11,7 +11,7 @@ class Day09 : AoCTestBase<Long>(
     testTarget1 = 1853455,
     puzzleTarget1 = 7917554176,
     testTarget2 = 2663193,
-    puzzleTarget2 = null,
+    puzzleTarget2 = 8650695882,
 ) {
     data class Shape(val char: Char, val time: Int, val connectors: Set<Vector2d>)
 
@@ -24,7 +24,7 @@ class Day09 : AoCTestBase<Long>(
         'J' to Shape('J', 13, setOf(Vector2d.UP, Vector2d.LEFT)),
     )
 
-    fun possibleShapes(cell: GridCell<Char>): List<Shape> {
+    fun shape(cell: GridCell<Char>, extended: Boolean = false): Shape? {
         val existingConnectors = cell.neighbours().filter { it.value !in setOf('.', '#') }.mapNotNull { neighbour ->
             val neighbourDirection = neighbour.position - cell.position
             val neighbourConnector = cell.position - neighbour.position
@@ -35,34 +35,58 @@ class Day09 : AoCTestBase<Long>(
                 null
         }.toSet()
 
-        if (existingConnectors.size > 3)
-            throw Impossible()
-        else if (existingConnectors.size == 2) // we NEED to use them
-            return map.values.filter { it.connectors == existingConnectors }
-        else {
-            val possibleConnectors = cell.neighbours().filter { it.value in setOf('.') }.map { neighbour ->
-                neighbour.position - cell.position
-            }.toSet()
+        if (existingConnectors.size == 2) // we NEED to use them
+            return map.values.first { it.connectors == existingConnectors }
 
-            return if (existingConnectors.size == 1 && possibleConnectors.isNotEmpty()) {
-                possibleConnectors.map { existingConnectors + it }.map { connectors ->
-                    map.values.first { it.connectors == connectors }
+        val possibleConnectors = cell.neighbours().filter { it.value in setOf('.') }.map { neighbour ->
+            neighbour.position - cell.position
+        }.toSet()
+
+        val deadDirections = Vector2d.DIRECTIONS - existingConnectors - possibleConnectors
+
+        // if there are 2 dead directions, we NEED to use the other two
+        if (deadDirections.size == 2) // we NEED to use them
+            return map.values.first { it.connectors == Vector2d.DIRECTIONS - deadDirections }
+
+        if(!extended)
+            return null
+
+        val freeCells = possibleConnectors.map { cell.position + it }
+
+        if(existingConnectors.size == 1 && deadDirections.size == 1 && possibleConnectors.size == 2) {
+            var trace = cell.grid[cell.position + existingConnectors.first()]
+            var cameFrom = cell.position
+
+            while(trace.value != '.'){
+                val cameFromConnector = cameFrom - trace.position
+                val otherConnector = map[trace.value]!!.connectors - cameFromConnector
+
+                cameFrom = trace.position
+                trace = cell.grid[trace.position + otherConnector.first()]
+            }
+
+            if(trace.position in freeCells){
+                val possible = map.values.firstOrNull { it.connectors == Vector2d.DIRECTIONS - deadDirections - (trace.position - cell.position) }
+
+                if(possible != null){
+                    return possible
                 }
-            } else
-                map.values.filter { possibleConnectors.containsAll(it.connectors) }
+            }
         }
+
+        return null
     }
 
-    fun fillUnknown(grid:Grid<Char>){
+    fun fillUnknown(grid:Grid<Char>, extended: Boolean = false){
         while (true) {
             val unknowns = grid.data.flatten().filter { it.value == '.' }
             var found = 0
 
             unknowns.forEach { unknown ->
-                val possibleValue = possibleShapes(unknown)
+                val possibleValue = shape(unknown, extended)
 
-                if (possibleValue.size == 1) {
-                    unknown.value = possibleValue.first().char
+                if (possibleValue != null) {
+                    unknown.value = possibleValue.char
                     found++
                 }
             }
@@ -71,14 +95,6 @@ class Day09 : AoCTestBase<Long>(
                 break
         }
     }
-
-    data class Node(
-        val position: Vector2d,
-        val parent: Node? = null,
-        val originalValue: Char,
-        var paths: MutableList<Vector2d>? = null,
-    )
-
     fun time(grid:Grid<Char>): Long{
         return grid.data.flatten().filter { it.value !in setOf('.', '#') }.sumOf {
             val factor = 1L + it.position.y + 1000L * it.position.x
@@ -98,58 +114,7 @@ class Day09 : AoCTestBase<Long>(
     override fun part2(input: List<String>): Long {
         val grid = Grid(input.map { it.toCharArray().toList() })
 
-        fillUnknown(grid)
-
-        val root = grid.data.flatten().first { it.value !in setOf('.', '#') }
-        val start = root.position + map[root.value]!!.connectors.first()
-        val end = root.position + map[root.value]!!.connectors.last()
-
-        var node = Node(start, Node(root.position, null, root.value), grid[start].value)
-
-        while (true) {
-            if(node.position == end && grid.data.flatten().none { it.value == '.' })
-                break
-//
-//            println()
-//            println(node.position)
-//            grid.print { grid[it].value }
-
-            if(node.paths == null){
-                // get cell at position
-                val cell = grid[node.position]
-                val cameFrom = node.parent!!.position - node.position
-
-                if(cell.value != '.'){
-                    val nextConnector = (map[cell.value]!!.connectors - cameFrom).first()
-
-                    node.paths = mutableListOf(cell.position + nextConnector)
-                }
-                else{
-                    // possible paths from here
-                    node.paths = possibleShapes(cell).map { shape ->
-                        val nextConnector = (shape.connectors - cameFrom).first()
-                        cell.position + nextConnector
-                    }.toMutableList()
-                }
-            }
-
-            if(node.position == end || node.paths!!.isEmpty()) { // we reached a dead end, backtrack!
-                grid[node.position].value = node.originalValue
-                node = node.parent!!
-            }
-            else{
-                val nextPosition = node.paths!!.removeFirst()
-
-                val cameFrom = node.parent!!.position - node.position
-                val goingTo = nextPosition - node.position
-
-                val shape = map.values.first { it.connectors == setOf(cameFrom, goingTo) }
-
-                grid[node.position].value = shape.char
-
-                node = Node(nextPosition,node, grid[nextPosition].value)
-            }
-        }
+        fillUnknown(grid, true)
 
         return time(grid)
     }
